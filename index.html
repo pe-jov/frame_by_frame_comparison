@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Frame Stepper</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="header-section">
+            <h1>Video Frame Stepper</h1>
+            <div class="upload-section">
+                <input type="file" id="videoFile" accept="video/mp4" />
+                <label for="videoFile" class="file-label">Choose MP4 File</label>
+                <div id="progress" class="upload-progress"></div>
+            </div>
+        </div>
+
+        <div class="comparison-container">
+            <div class="method-section">
+                <h3>Video Element (currentTime) <span id="videoTotalFrames">(0 frames)</span></h3>
+                <div class="video-container">
+                    <video id="videoElement" muted></video>
+                    <div class="frame-overlay" id="videoFrameOverlay">0</div>
+                </div>
+            </div>
+
+            <div class="method-section">
+                <h3>WebCodecs + OffscreenCanvas <span id="canvasTotalFrames">(0 frames)</span></h3>
+                <div class="video-container">
+                    <canvas id="frameCanvas"></canvas>
+                    <div class="frame-overlay" id="canvasFrameOverlay">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="prevBtn" disabled>← Previous Frame</button>
+            <button id="nextBtn" disabled>Next Frame →</button>
+        </div>
+    </div>
+
+    <!-- MP4Box.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js"></script>
+    <script src="frame-stepper.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
