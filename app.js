@@ -18,8 +18,8 @@ class NaiveVideoStepper {
             this.video.src = url;
 
             this.video.onloadedmetadata = () => {
-                // Calculate FPS and total frames
-                this.fps = 30; // Fallback FPS if not detectable
+                // Try to extract FPS from video metadata
+                this.fps = this.extractFPSFromMetadata();
                 this.totalFrames = Math.floor(this.video.duration * this.fps);
                 this.currentFrame = 0;
                 this.isReady = true;
@@ -36,6 +36,21 @@ class NaiveVideoStepper {
                 reject(new Error('Failed to load video'));
             };
         });
+    }
+
+    extractFPSFromMetadata() {
+        // Try to get FPS from video metadata
+        if (this.video.videoTracks && this.video.videoTracks[0]) {
+            const track = this.video.videoTracks[0];
+            if (track.frameRate && track.frameRate > 0) {
+                console.log(`FPS detected from metadata: ${track.frameRate}`);
+                return track.frameRate;
+            }
+        }
+
+        // Fallback to 30 FPS
+        console.log('FPS not found in metadata, using fallback: 30fps');
+        return 30;
     }
 
     goToFrame(frameNumber) {
