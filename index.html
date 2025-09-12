@@ -14,14 +14,14 @@
             <h1>Video Frame Stepper</h1>
             <div class="upload-section">
                 <input type="file" id="videoFile" accept="video/mp4" />
-                <label for="videoFile" class="file-label">Choose MP4 File</label>
+                <label for="videoFile" class="file-label">Upload Video</label>
                 <div id="progress" class="upload-progress"></div>
             </div>
         </div>
 
         <div class="comparison-container">
             <div class="method-section">
-                <h3>Video Element (currentTime) <span id="videoTotalFrames">(0 frames)</span></h3>
+                <h3>Video + currentTime <span id="videoTotalFrames">(0 frames)</span></h3>
                 <div class="video-container">
                     <video id="videoElement" muted></video>
                     <div class="frame-overlay" id="videoFrameOverlay">0</div>
@@ -29,7 +29,7 @@
             </div>
 
             <div class="method-section">
-                <h3>WebCodecs + OffscreenCanvas <span id="canvasTotalFrames">(0 frames)</span></h3>
+                <h3>WebCodecs + Mp4Box <span id="canvasTotalFrames">(0 frames)</span></h3>
                 <div class="video-container">
                     <canvas id="frameCanvas"></canvas>
                     <div class="frame-overlay" id="canvasFrameOverlay">0</div>
@@ -38,8 +38,19 @@
         </div>
 
         <div class="controls">
-            <button id="prevBtn" disabled>← Previous Frame</button>
-            <button id="nextBtn" disabled>Next Frame →</button>
+            <div class="nav-buttons">
+                <button id="prevBtn" disabled>← Previous Frame</button>
+                <button id="nextBtn" disabled>Next Frame →</button>
+            </div>
+            <div class="zoom-controls-inline">
+                <label for="zoomSelect">Zoom:</label>
+                <select id="zoomSelect">
+                    <option value="1">1x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="2">2x</option>
+                    <option value="3">3x</option>
+                </select>
+            </div>
         </div>
     </div>
 

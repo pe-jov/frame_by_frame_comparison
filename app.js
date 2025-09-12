@@ -102,6 +102,17 @@ class VideoFrameStepperApp {
         this.videoTotalFrames = document.getElementById('videoTotalFrames');
         this.canvasFrameOverlay = document.getElementById('canvasFrameOverlay');
         this.canvasTotalFrames = document.getElementById('canvasTotalFrames');
+
+        // Zoom elements
+        this.zoomSelect = document.getElementById('zoomSelect');
+        this.videoContainer = this.videoElement.closest('.video-container');
+        this.canvasContainer = this.canvas.closest('.video-container');
+
+        // Zoom state
+        this.currentZoom = 1;
+        this.isDragging = false;
+        this.dragStart = { x: 0, y: 0 };
+        this.dragOffset = { x: 0, y: 0 };
     }
 
     setupEventListeners() {
@@ -169,6 +180,14 @@ class VideoFrameStepperApp {
                 this.loadVideo(files[0]);
             }
         });
+
+        // Zoom controls
+        this.zoomSelect.addEventListener('change', (e) => {
+            this.setZoom(parseFloat(e.target.value));
+        });
+
+        // Drag functionality for zoomed elements
+        this.setupDragListeners();
     }
 
     async loadVideo(file) {
@@ -266,6 +285,159 @@ class VideoFrameStepperApp {
 
         this.prevBtn.disabled = this.stepper.isAtStart();
         this.nextBtn.disabled = this.stepper.isAtEnd();
+    }
+
+    setZoom(zoomLevel) {
+        this.currentZoom = zoomLevel;
+
+        // Reset drag offset when zoom changes
+        this.dragOffset = { x: 0, y: 0 };
+
+        // Apply zoom to both containers
+        this.applyZoomToContainer(this.videoContainer, this.videoElement, zoomLevel);
+        this.applyZoomToContainer(this.canvasContainer, this.canvas, zoomLevel);
+
+        // Apply synchronized transform to both elements
+        if (zoomLevel > 1) {
+            this.applySynchronizedTransform();
+        }
+    }
+
+    getElementNaturalSize(element) {
+        if (element.videoWidth && element.videoHeight) {
+            return { width: element.videoWidth, height: element.videoHeight };
+        }
+        if (element.width && element.height) {
+            return { width: element.width, height: element.height };
+        }
+        // Fallback to container size if element dimensions not available
+        const container = element.closest('.video-container');
+        const rect = container.getBoundingClientRect();
+        return { width: rect.width - 16, height: rect.height - 16 };
+    }
+
+    applyZoomToContainer(container, element, zoomLevel) {
+        if (zoomLevel === 1) {
+            // Reset to normal state
+            container.classList.remove('zoomed');
+            element.style.transform = 'translate(0, 0) scale(1)';
+            element.style.cursor = 'default';
+            element.style.position = 'static';
+        } else {
+            // Apply zoom
+            container.classList.add('zoomed');
+            element.style.position = 'absolute';
+            element.style.top = '50%';
+            element.style.left = '50%';
+            element.style.cursor = 'grab';
+        }
+    }
+
+    setupDragListeners() {
+        // Video element drag
+        this.videoElement.addEventListener('mousedown', (e) => this.startDrag(e, this.videoElement));
+        this.videoElement.addEventListener('mousemove', (e) => this.drag(e, this.videoElement));
+        this.videoElement.addEventListener('mouseup', () => this.endDrag());
+        this.videoElement.addEventListener('mouseleave', () => this.endDrag());
+
+        // Canvas element drag
+        this.canvas.addEventListener('mousedown', (e) => this.startDrag(e, this.canvas));
+        this.canvas.addEventListener('mousemove', (e) => this.drag(e, this.canvas));
+        this.canvas.addEventListener('mouseup', () => this.endDrag());
+        this.canvas.addEventListener('mouseleave', () => this.endDrag());
+
+        // Prevent context menu on right click
+        this.videoElement.addEventListener('contextmenu', (e) => e.preventDefault());
+        this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    startDrag(e, element) {
+        if (this.currentZoom <= 1) return;
+
+        e.preventDefault();
+        this.isDragging = true;
+        this.dragStart = { x: e.clientX, y: e.clientY };
+        element.style.cursor = 'grabbing';
+
+        // Disable transitions on both elements for instant movement
+        this.videoElement.style.transition = 'none';
+        this.canvas.style.transition = 'none';
+    }
+
+    drag(e, element) {
+        if (!this.isDragging || this.currentZoom <= 1) return;
+
+        e.preventDefault();
+
+        const deltaX = e.clientX - this.dragStart.x;
+        const deltaY = e.clientY - this.dragStart.y;
+
+        this.dragOffset.x += deltaX;
+        this.dragOffset.y += deltaY;
+
+        // Calculate constraints based on both elements
+        const videoContainer = this.videoContainer;
+        const canvasContainer = this.canvasContainer;
+
+        // Get constraints for both containers
+        const videoConstraints = this.calculateDragConstraints(videoContainer, this.videoElement);
+        const canvasConstraints = this.calculateDragConstraints(canvasContainer, this.canvas);
+
+        // Use the most restrictive constraints (smallest max values)
+        const maxX = Math.min(videoConstraints.maxX, canvasConstraints.maxX);
+        const maxY = Math.min(videoConstraints.maxY, canvasConstraints.maxY);
+
+        // Constrain the drag offset
+        this.dragOffset.x = Math.max(-maxX, Math.min(maxX, this.dragOffset.x));
+        this.dragOffset.y = Math.max(-maxY, Math.min(maxY, this.dragOffset.y));
+
+        // Apply the same transform to both elements
+        this.applySynchronizedTransform();
+
+        this.dragStart = { x: e.clientX, y: e.clientY };
+    }
+
+    calculateDragConstraints(container, element) {
+        const containerRect = container.getBoundingClientRect();
+
+        // Get the natural size of the element (before zoom)
+        const naturalSize = this.getElementNaturalSize(element);
+        const naturalWidth = naturalSize.width;
+        const naturalHeight = naturalSize.height;
+
+        // Calculate the scaled dimensions
+        const scaledWidth = naturalWidth * this.currentZoom;
+        const scaledHeight = naturalHeight * this.currentZoom;
+
+        // Calculate container dimensions (accounting for padding)
+        const containerWidth = containerRect.width - 16; // 8px padding on each side
+        const containerHeight = containerRect.height - 16; // 8px padding on each side
+
+        // Calculate maximum drag distances
+        const maxX = Math.max(0, (scaledWidth - containerWidth) / 2);
+        const maxY = Math.max(0, (scaledHeight - containerHeight) / 2);
+
+        return { maxX, maxY };
+    }
+
+    applySynchronizedTransform() {
+        const transform = `translate(calc(-50% + ${this.dragOffset.x}px), calc(-50% + ${this.dragOffset.y}px)) scale(${this.currentZoom})`;
+
+        // Apply the same transform to both elements
+        this.videoElement.style.transform = transform;
+        this.canvas.style.transform = transform;
+    }
+
+    endDrag() {
+        if (this.isDragging) {
+            this.isDragging = false;
+            this.videoElement.style.cursor = this.currentZoom > 1 ? 'grab' : 'default';
+            this.canvas.style.cursor = this.currentZoom > 1 ? 'grab' : 'default';
+
+            // Keep transitions disabled for instant movement
+            this.videoElement.style.transition = 'none';
+            this.canvas.style.transition = 'none';
+        }
     }
 }
 

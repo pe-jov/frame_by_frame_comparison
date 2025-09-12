@@ -81,9 +81,9 @@ h1 {
     focus-visible: ring-2;
     focus-visible: ring-ring;
     focus-visible: ring-offset-2;
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    hover: opacity-90;
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+    hover: background-opacity-80;
     height: 2.25rem;
     padding: 0 1rem;
     cursor: pointer;
@@ -91,7 +91,7 @@ h1 {
 }
 
 .file-label:hover {
-    background: hsl(var(--primary) / 0.9);
+    background: hsl(var(--secondary) / 0.8);
 }
 
 .upload-progress {
@@ -166,14 +166,49 @@ h1 {
     border: 1px solid hsl(var(--border));
     margin-bottom: 0.75rem;
     position: relative;
+    overflow: hidden;
+    min-height: 0;
 }
+
+/* Zoomed container state */
+.video-container.zoomed {
+    position: relative;
+    overflow: hidden;
+}
+
+.video-container.zoomed::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    pointer-events: none;
+    border: 2px solid hsl(var(--primary) / 0.3);
+    border-radius: calc(var(--radius) - 2px);
+}
+
+/* Draggable content wrapper */
+.draggable-content {
+    position: relative;
+    cursor: grab;
+    transition: transform 0.1s ease-out;
+}
+
+.draggable-content.dragging {
+    cursor: grabbing;
+    transition: none;
+}
+
 
 /* Frame overlay */
 .frame-overlay {
     position: absolute;
     top: 1rem;
     left: 1rem;
-    font-size: 1.875rem;
+    font-size: 2.8125rem;
+    /* 50% bigger than 1.875rem */
     font-weight: 600;
     color: hsl(var(--foreground));
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
@@ -208,14 +243,75 @@ h1 {
     object-fit: contain;
 }
 
+/* Zoomed state for video and canvas */
+.video-container.zoomed #videoElement,
+.video-container.zoomed #frameCanvas {
+    object-fit: initial;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    position: relative;
+    z-index: 2;
+    transform-origin: center center;
+}
+
 /* Controls */
 .controls {
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
     padding: 1rem;
     flex-shrink: 0;
+    position: relative;
+}
+
+/* Navigation buttons container */
+.nav-buttons {
+    display: flex;
+    gap: 0.75rem;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* Inline zoom controls */
+.zoom-controls-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.zoom-controls-inline label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
+}
+
+.zoom-controls-inline select {
+    background: hsl(var(--secondary));
+    color: hsl(var(--secondary-foreground));
+    border: 1px solid hsl(var(--border));
+    border-radius: calc(var(--radius) - 2px);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s;
+    height: 2.25rem;
+    min-width: 80px;
+}
+
+.zoom-controls-inline select:hover:not(:disabled) {
+    background: hsl(var(--secondary) / 0.8);
+}
+
+.zoom-controls-inline select:focus {
+    border-color: hsl(var(--ring));
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
 }
 
 button {
@@ -271,12 +367,27 @@ button:active {
 
     .controls {
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 1rem;
     }
 
-    .controls button {
+    .nav-buttons {
+        position: static;
+        transform: none;
+        justify-content: center;
+    }
+
+    .nav-buttons button {
         width: 100%;
         max-width: 200px;
+    }
+
+    .zoom-controls-inline {
+        margin-left: 0;
+        justify-content: center;
+    }
+
+    .zoom-controls-inline select {
+        width: 100px;
     }
 
     #frameCanvas,
